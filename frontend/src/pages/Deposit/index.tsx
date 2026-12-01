@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
-import { DepositInlineModal } from '@oasisprotocol/privana-sdk'
+import { DepositInlineModal, useCheckDepositsOnMount } from '@oasisprotocol/privana-sdk'
 import { BackHeader } from '@/components/BackHeader'
 import { SuccessState } from '@/components/SuccessState'
 import { useGoToParent } from '@/hooks/use-go-to-parent'
@@ -17,6 +17,7 @@ export const Deposit = () => {
 }
 
 const DepositFlow = () => {
+  useCheckDepositsOnMount()
   const goToParent = useGoToParent(dashboardPath())
   const [searchParams] = useSearchParams()
   const [done, setDone] = useState(false)

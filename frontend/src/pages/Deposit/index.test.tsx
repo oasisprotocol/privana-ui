@@ -3,10 +3,13 @@ import { act, render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { Deposit } from '.'
 
+const checkDeposits = vi.hoisted(() => vi.fn())
+
 // Like the SDK modal, it reads defaultTab only on mount.
 vi.mock('@oasisprotocol/privana-sdk', async () => {
-  const { useState } = await import('react')
+  const { useEffect, useState } = await import('react')
   return {
+    useCheckDepositsOnMount: () => useEffect(checkDeposits, []),
     DepositInlineModal: ({
       defaultTab,
       onDepositSuccess,
@@ -40,6 +43,16 @@ describe('Deposit', () => {
     await act(() => router.navigate('/deposit'))
 
     expect(screen.getByRole('button', { name: 'tab: crypto' })).toBeInTheDocument()
+  })
+
+  it('checks for deposits each time the page is opened', async () => {
+    checkDeposits.mockClear()
+    const router = renderDeposit('/deposit')
+    expect(checkDeposits).toHaveBeenCalledTimes(1)
+
+    await act(() => router.navigate('/deposit'))
+
+    expect(checkDeposits).toHaveBeenCalledTimes(2)
   })
 
   it('starts over when the page is opened again from the success screen', async () => {
