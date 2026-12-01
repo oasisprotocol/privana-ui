@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Search, SlidersHorizontal } from 'lucide-react'
-import { usePrivanaContext } from '@oasisprotocol/privana-sdk'
+import { useCheckDepositsOnMount, usePrivanaContext } from '@oasisprotocol/privana-sdk'
 import { BackHeader } from '@/components/BackHeader'
 import { Button } from '@/components/ui/button'
 import { ActivityGroups, ActivitySkeleton, ActivityUnavailable } from '@/components/ActivityList'
@@ -94,6 +94,7 @@ const activeFilterCount = (f: ActivityFilters): number => {
 }
 
 export const Activity = () => {
+  useCheckDepositsOnMount()
   const goToParent = useGoToParent(dashboardPath())
   const [filters, setFilters] = useActivityFilters()
   const [filterOpen, setFilterOpen] = useState(false)
