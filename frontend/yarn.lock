@@ -853,9 +853,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oasisprotocol/privana-sdk@npm:^0.10.2":
-  version: 0.10.2
-  resolution: "@oasisprotocol/privana-sdk@npm:0.10.2"
+"@oasisprotocol/privana-sdk@npm:^0.10.3":
+  version: 0.10.3
+  resolution: "@oasisprotocol/privana-sdk@npm:0.10.3"
   dependencies:
     "@moonpay/moonpay-react": "npm:^1.10.6"
     "@radix-ui/react-dialog": "npm:^1.1.15"
@@ -877,7 +877,7 @@ __metadata:
     react-dom: ">=18.0.0"
     viem: ">=2.0.0"
     wagmi: ">=2.0.0"
-  checksum: 10c0/133d257cf70ec4cedaf969ed4f4039b270895d4a9f7b33f7d8757e1c4285201f0e798979814d4d66a1e9bb7e495942e5c353ad9dd098e2121f6570a0feb1baac
+  checksum: 10c0/b9820504643583ee56b9833dc3f38618cc1f296f6103edfeded3a9d75d275c6c59169d0c88ea47b2efaa31d5f2ba65277b75b1514afea99861108bfd16778606
   languageName: node
   linkType: hard
 
@@ -7041,7 +7041,7 @@ __metadata:
     "@eslint/js": "npm:^10.0.1"
     "@fontsource-variable/geist": "npm:^5.3.0"
     "@metamask/jazzicon": "npm:^2.0.0"
-    "@oasisprotocol/privana-sdk": "npm:^0.10.2"
+    "@oasisprotocol/privana-sdk": "npm:^0.10.3"
     "@playwright/test": "npm:^1.65.1"
     "@tailwindcss/vite": "npm:^4.3.5"
     "@tanstack/react-query": "npm:^5.107.1"

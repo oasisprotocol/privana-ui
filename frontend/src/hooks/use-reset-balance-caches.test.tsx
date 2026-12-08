@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { useQuery, type QueryKey } from '@tanstack/react-query'
 import { createQueryWrapper } from '@/test/query'
@@ -8,6 +8,20 @@ import { useRefreshBalanceCaches, useResetBalanceCaches } from './use-reset-bala
 
 const ADDRESS = '0x705b2433b76c383C20AE0d60803334f0AD13b6e8'
 vi.mock('wagmi', () => ({ useConnection: () => ({ address: ADDRESS }) }))
+
+const sdk = vi.hoisted(() => ({ reset: vi.fn(), refresh: vi.fn() }))
+vi.mock('@oasisprotocol/privana-sdk', () => ({
+  useResetBalanceCaches: () => sdk.reset,
+  useRefreshBalanceCaches: () => sdk.refresh,
+}))
+
+beforeEach(() => vi.clearAllMocks())
+
+function callRecache(useRecache: () => () => void) {
+  const { Wrapper } = createQueryWrapper()
+  const { result } = renderHook(() => useRecache(), { wrapper: Wrapper })
+  act(() => result.current())
+}
 
 // Mounts one query next to the reset hook and records every value it renders.
 // The refetch takes a moment, like the real endpoints, so whether the screen
@@ -51,6 +65,12 @@ describe('useResetBalanceCaches', () => {
     expect(rendered).not.toContain(6)
   })
 
+  it('resets the SDK balances too, not refreshing them', () => {
+    callRecache(useResetBalanceCaches)
+    expect(sdk.reset).toHaveBeenCalledTimes(1)
+    expect(sdk.refresh).not.toHaveBeenCalled()
+  })
+
   it('keeps pool data on screen while it refreshes in the background', async () => {
     const { rendered } = await renderWithReset(earnKeys.pools(), 100, 120)
     expect(rendered).not.toContain(undefined)
@@ -83,25 +103,9 @@ describe('useRefreshBalanceCaches', () => {
     expect(rendered).not.toContain(undefined)
   })
 
-  it('refreshes the portfolio card balances too', async () => {
-    const { rendered } = await renderWithReset(
-      ['accounting-batch-balances', 'scope'],
-      1,
-      2,
-      useRefreshBalanceCaches,
-    )
-    expect(rendered[rendered.length - 1]).toBe(2)
-    expect(rendered).not.toContain(undefined)
-  })
-
-  it('refreshes Activity history so a credited deposit replaces its pending row right away', async () => {
-    const { rendered } = await renderWithReset(
-      ['accounting-history', 'scope', -1, 20],
-      1,
-      2,
-      useRefreshBalanceCaches,
-    )
-    expect(rendered[rendered.length - 1]).toBe(2)
-    expect(rendered).not.toContain(undefined)
+  it('refreshes the SDK balances and Activity history too, not resetting them', () => {
+    callRecache(useRefreshBalanceCaches)
+    expect(sdk.refresh).toHaveBeenCalledTimes(1)
+    expect(sdk.reset).not.toHaveBeenCalled()
   })
 })
