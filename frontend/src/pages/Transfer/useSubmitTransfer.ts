@@ -1,4 +1,3 @@
-import { useQueryClient } from '@tanstack/react-query'
 import {
   AccountingApiError,
   NetworkError,
@@ -24,7 +23,6 @@ export const useSubmitTransfer = () => {
   const { address } = useConnection()
   const walletClient = useSigningClient()
   const { client, networkConfig } = usePrivanaContext()
-  const queryClient = useQueryClient()
 
   // Only the submission can leave the outcome unknown: a failed nonce read or signature sent nothing.
   return async ({ toAddress, tokenId, amount }: TransferParams): Promise<'sent' | 'unknown'> => {
@@ -49,7 +47,6 @@ export const useSubmitTransfer = () => {
       if (!isUnknownOutcome(err)) throw err
       status = 'unknown'
     }
-    void queryClient.invalidateQueries({ queryKey: ['accounting-history'] })
     return status
   }
 }
