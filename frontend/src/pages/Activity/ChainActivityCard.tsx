@@ -81,7 +81,8 @@ export const ChainActivityCard = ({ row, pending, divider, href }: Props) => {
             className={cn(
               'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium',
               tx.status === 'pending' && 'bg-primary/25 text-foreground',
-              tx.status === 'rejected' && 'bg-destructive/10 text-destructive dark:text-red-300',
+              (tx.status === 'rejected' || tx.status === 'error') &&
+                'bg-destructive/10 text-destructive dark:text-red-300',
               tx.status === 'credited' && 'bg-success/10 text-success dark:text-green-300',
             )}
           >

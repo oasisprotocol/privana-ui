@@ -42,7 +42,12 @@ export const HistoryDetails = ({ row, pending }: { row: DisplayEntry; pending?: 
   const { getTokenById } = usePrivanaContext()
   const token = row.tokenId ? getTokenById(row.tokenId) : undefined
   const { from: chain } = useSwapChains(row.tokenId, undefined)
-  const status = row.transfer?.status === 'rejected' ? 'failed' : pending ? 'in-progress' : 'completed'
+  const status =
+    row.transfer?.status === 'rejected' || row.transfer?.status === 'error'
+      ? 'failed'
+      : pending
+        ? 'in-progress'
+        : 'completed'
   const depositId = row.entry.deposit_id
 
   return (

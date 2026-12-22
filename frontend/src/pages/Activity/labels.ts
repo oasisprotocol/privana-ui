@@ -1,4 +1,4 @@
-import type { DepositTransfer } from '@/api/depositTransfers'
+import type { IncomingTx } from '@/api/deposits'
 import { formatTokenAmount, type TokenMeta } from '@oasisprotocol/privana-sdk'
 import type { SwapStep } from '@/api/operations'
 import { swapStepLabel } from '@/lib/swapSteps'
@@ -64,7 +64,8 @@ const HISTORY_ONLY: Record<Exclude<DisplayKind, MoveKind | 'swap'>, RowCopy> = {
   unknown: { title: 'Activity', subtitle: 'Unrecognized activity' },
 }
 
-export function depositLabel(tx: DepositTransfer) {
+export function depositLabel(tx: IncomingTx) {
+  if (tx.status === 'error') return 'Deposit failed'
   if (tx.status === 'rejected') return 'Not accepted'
   if (tx.status === 'credited') return 'Completed'
   return tx.kyt === 'clean' ? 'Adding to vault' : 'Security check'

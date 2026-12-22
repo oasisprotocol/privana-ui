@@ -1,4 +1,4 @@
-import type { DepositTransfer } from '@/api/depositTransfers'
+import type { IncomingTx } from '@/api/deposits'
 import { pendingDepositTxHash } from '@/hooks/usePendingTransfers'
 import type { MergedRow } from '@/hooks/use-merged-activity'
 import type { PendingTransfer } from '@/hooks/usePendingTransfers'
@@ -16,7 +16,7 @@ export type HistoryRow = Extract<MergedRow, { source: 'chain' | 'pending' | 'inc
 export function chainRowsWithPending(
   entries: readonly ClassifiedHistoryEntry[],
   transfers: readonly PendingTransfer[],
-  incoming: readonly DepositTransfer[] = [],
+  incoming: readonly IncomingTx[] = [],
 ): HistoryRow[] {
   // History has no withdrawal index, so token, amount and recipient identify the
   // request, newest first. Two identical pending withdrawals are both pending anyway.

@@ -1,3 +1,4 @@
+import { incomingTxes } from '@/api/deposits'
 import { describe, expect, it } from 'vitest'
 import type { PendingTransfer } from '@/hooks/usePendingTransfers'
 import type { ClassifiedHistoryEntry } from './historyMapping'
@@ -117,10 +118,28 @@ describe('incoming deposit history', () => {
     const rows = chainRowsWithPending(
       [credit],
       [pendingDeposit()],
-      [tx, tx, { ...tx, tx_hash: '0xccc', status: 'rejected', kyt: 'review' }],
+      incomingTxes([
+        {
+          token_id: USDC,
+          deposit_id: tx.deposit_id,
+          status: 'credited',
+          incoming_txes: [tx, tx, { ...tx, tx_hash: '0xccc', kyt: 'review' }],
+        },
+      ]),
     )
     expect(rows.map(statusOf)).toEqual(['completed', 'completed', 'failed'])
     expect(new Set(rows.map(rowKey)).size).toBe(3)
+  })
+  it('distinguishes a processing error from a KYT rejection', () => {
+    const rows = incomingTxes([
+      {
+        token_id: USDC,
+        deposit_id: tx.deposit_id,
+        status: 'error',
+        incoming_txes: [tx, { ...tx, kyt: 'flagged' }],
+      },
+    ])
+    expect(rows.map(row => row.status)).toEqual(['error', 'rejected'])
   })
   it('keeps an unreconciled ledger credit and a separate pending security check', () => {
     const rows = chainRowsWithPending(

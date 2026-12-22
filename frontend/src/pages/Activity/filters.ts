@@ -75,7 +75,7 @@ export function appOf(r: MergedRow): string {
 export function statusOf(r: MergedRow): ActivityStatus {
   if (r.source === 'local') return r.activity.status
   if (r.source === 'incoming')
-    return r.row.transfer.status === 'rejected'
+    return r.row.transfer.status === 'rejected' || r.row.transfer.status === 'error'
       ? 'failed'
       : r.row.transfer.status === 'credited'
         ? 'completed'

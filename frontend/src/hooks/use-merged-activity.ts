@@ -1,4 +1,4 @@
-import { useDepositTransfers, type DepositTransfer } from '@/api/depositTransfers'
+import { useDeposits, type IncomingTx } from '@/api/deposits'
 import { useCallback, useMemo } from 'react'
 import { useHistory, type HistoryEntry } from '@oasisprotocol/privana-sdk'
 import { useEarnPools, type EarnPool } from '@/api/earn'
@@ -28,7 +28,7 @@ export type MergedRow =
     }
   /** A deposit on its way, until history lists it. */
   | { source: 'pending'; timestamp: number; key: string; row: DisplayEntry }
-  | { source: 'incoming'; timestamp: number; key: string; row: DisplayEntry & { transfer: DepositTransfer } }
+  | { source: 'incoming'; timestamp: number; key: string; row: DisplayEntry & { transfer: IncomingTx } }
   | { source: 'local'; timestamp: number; activity: Activity }
 
 export const rowKey = (r: MergedRow): string => {
@@ -196,7 +196,7 @@ export function useMergedActivity(historyLimit: number = HISTORY_PAGE_SIZE): Use
     isLoading: transfersLoading,
     isError: depositsUnavailable,
     refetch: refetchTransfers,
-  } = useDepositTransfers()
+  } = useDeposits()
 
   const poolsByAddressToken = useMemo(() => indexPools(poolsData?.pools ?? []), [poolsData])
 

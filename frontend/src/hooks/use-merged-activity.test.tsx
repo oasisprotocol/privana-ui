@@ -14,7 +14,7 @@ let historyState: {
   isError: boolean
   refetch: () => void
 }
-vi.mock('@/api/depositTransfers', () => ({ useDepositTransfers: () => ({ refetch: vi.fn() }) }))
+vi.mock('@/api/deposits', () => ({ useDeposits: () => ({ refetch: vi.fn() }) }))
 vi.mock('@oasisprotocol/privana-sdk', () => ({
   useHistory: (opts: { offset: number }) =>
     opts.offset === -1
