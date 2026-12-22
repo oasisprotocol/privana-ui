@@ -95,3 +95,40 @@ describe('chainRowsWithPending', () => {
     expect(statusOf(rows[0])).toBe('completed')
   })
 })
+
+describe('incoming deposit history', () => {
+  const tx = {
+    token_id: USDC,
+    deposit_id: '0xddd',
+    tx_hash: '0xabc',
+    from_address: RECIPIENT,
+    timestamp: null,
+    block: 10,
+    amount: '10',
+    kyt: 'clean',
+    status: 'credited',
+  } as const
+  const credit = entry(1, {
+    kind: 'deposit',
+    amount: '20',
+    entry: { kind: 'deposit', timestamp: 12, deposit_id: tx.deposit_id },
+  })
+  it('replaces one sweep and a local deposit with the actual transfers, preserving repeated logs', () => {
+    const rows = chainRowsWithPending(
+      [credit],
+      [pendingDeposit()],
+      [tx, tx, { ...tx, tx_hash: '0xccc', status: 'rejected', kyt: 'review' }],
+    )
+    expect(rows.map(statusOf)).toEqual(['completed', 'completed', 'failed'])
+    expect(new Set(rows.map(rowKey)).size).toBe(3)
+  })
+  it('keeps an unreconciled ledger credit and a separate pending security check', () => {
+    const rows = chainRowsWithPending(
+      [credit],
+      [],
+      [tx, { ...tx, deposit_id: null, status: 'pending', kyt: null }],
+    )
+    expect(rows.map(r => r.source)).toEqual(['chain', 'incoming'])
+    expect(rows.map(statusOf)).toEqual(['completed', 'in-progress'])
+  })
+})

@@ -5,7 +5,8 @@ import { activityIcon } from './activityVisuals'
 import { AmountValue, DetailsCard, DetailsHero, DetailsRow, HeroAmount, IdValue } from './DetailsParts'
 import { progressLine } from './details'
 import type { DisplayEntry } from './historyMapping'
-import { historyRowCopy } from './labels'
+import { EmergencyWithdraw } from './EmergencyWithdraw'
+import { depositLabel, historyRowCopy } from './labels'
 import { useSwapChains } from './useSwapChains'
 
 const CounterpartyRow = ({ row }: { row: DisplayEntry }) => {
@@ -41,7 +42,7 @@ export const HistoryDetails = ({ row, pending }: { row: DisplayEntry; pending?: 
   const { getTokenById } = usePrivanaContext()
   const token = row.tokenId ? getTokenById(row.tokenId) : undefined
   const { from: chain } = useSwapChains(row.tokenId, undefined)
-  const status = pending ? 'in-progress' : 'completed'
+  const status = row.transfer?.status === 'rejected' ? 'failed' : pending ? 'in-progress' : 'completed'
   const depositId = row.entry.deposit_id
 
   return (
@@ -50,7 +51,8 @@ export const HistoryDetails = ({ row, pending }: { row: DisplayEntry; pending?: 
         Icon={activityIcon(row.kind, row.entry.kind === 'transferBalanceIn')}
         status={status}
         amount={token && row.amount ? <HeroAmount amount={row.amount} token={token} /> : null}
-        statusLine={pending ? progressLine(historyRowCopy(row, status).subtitle) : undefined}
+        statusLabel={row.transfer && depositLabel(row.transfer)}
+        statusLine={pending && !row.transfer ? progressLine(historyRowCopy(row, status).subtitle) : undefined}
       />
       <DetailsCard>
         {token && row.amount && (
@@ -58,8 +60,20 @@ export const HistoryDetails = ({ row, pending }: { row: DisplayEntry; pending?: 
             <AmountValue amount={row.amount} token={token} chain={chain} />
           </DetailsRow>
         )}
-        <DetailsRow label="Type">{historyRowCopy(row, 'completed').title}</DetailsRow>
-        <DetailsRow label="Date">{formatDateTime(row.timestamp)}</DetailsRow>
+        <DetailsRow label="Type">
+          {row.transfer ? 'Deposit' : historyRowCopy(row, 'completed').title}
+        </DetailsRow>
+        <DetailsRow label="Date">{row.timestamp ? formatDateTime(row.timestamp) : 'Unavailable'}</DetailsRow>
+        {row.transfer && (
+          <>
+            <DetailsRow label="From">
+              <IdValue value={row.transfer.from_address} copyLabel="Copy sender" />
+            </DetailsRow>
+            <DetailsRow label="Transaction hash">
+              <IdValue value={row.transfer.tx_hash} copyLabel="Copy transaction hash" />
+            </DetailsRow>
+          </>
+        )}
         <CounterpartyRow row={row} />
         {depositId && (
           <DetailsRow label="Deposit ID">
@@ -67,6 +81,9 @@ export const HistoryDetails = ({ row, pending }: { row: DisplayEntry; pending?: 
           </DetailsRow>
         )}
       </DetailsCard>
+      {row.transfer?.status === 'rejected' && token && (
+        <EmergencyWithdraw key={row.transfer.tx_hash} token={token} original={BigInt(row.transfer.amount)} />
+      )}
     </>
   )
 }

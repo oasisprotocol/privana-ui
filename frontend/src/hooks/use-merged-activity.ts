@@ -1,3 +1,4 @@
+import { useDepositTransfers, type DepositTransfer } from '@/api/depositTransfers'
 import { useCallback, useMemo } from 'react'
 import { useHistory, type HistoryEntry } from '@oasisprotocol/privana-sdk'
 import { useEarnPools, type EarnPool } from '@/api/earn'
@@ -27,11 +28,12 @@ export type MergedRow =
     }
   /** A deposit on its way, until history lists it. */
   | { source: 'pending'; timestamp: number; key: string; row: DisplayEntry }
+  | { source: 'incoming'; timestamp: number; key: string; row: DisplayEntry & { transfer: DepositTransfer } }
   | { source: 'local'; timestamp: number; activity: Activity }
 
 export const rowKey = (r: MergedRow): string => {
   if (r.source === 'local') return `local:${r.activity.id}`
-  return r.source === 'pending' ? r.key : `chain:${r.row.index}`
+  return r.source !== 'chain' ? r.key : `chain:${r.row.index}`
 }
 
 export interface UseMergedActivityResult {
@@ -39,6 +41,7 @@ export interface UseMergedActivityResult {
   isLoading: boolean
   // A source failed; `rows` is then empty because the list is unknown, not because it is.
   isError: boolean
+  depositsUnavailable?: boolean
   refetch: () => void
 }
 
@@ -188,6 +191,12 @@ export function useMergedActivity(historyLimit: number = HISTORY_PAGE_SIZE): Use
   const { activities } = useActivity()
   const operations = useOperations(activities)
   const pendingTransfers = usePendingTransfers()
+  const {
+    data: incoming,
+    isLoading: transfersLoading,
+    isError: depositsUnavailable,
+    refetch: refetchTransfers,
+  } = useDepositTransfers()
 
   const poolsByAddressToken = useMemo(() => indexPools(poolsData?.pools ?? []), [poolsData])
 
@@ -234,7 +243,8 @@ export function useMergedActivity(historyLimit: number = HISTORY_PAGE_SIZE): Use
     [activities, ops],
   )
 
-  const isLoading = history.isLoading || poolsLoading || tokensLoading || operations.isLoading
+  const isLoading =
+    transfersLoading || history.isLoading || poolsLoading || tokensLoading || operations.isLoading
   // React Query flags a failed background refetch as an error while keeping the
   // cached data; with 10–20 s polling that must not blank a list we can still show.
   const isError =
@@ -246,9 +256,10 @@ export function useMergedActivity(historyLimit: number = HISTORY_PAGE_SIZE): Use
   const refetchHistory = history.refetch
   const refetchOperations = operations.refetch
   const refetch = useCallback(() => {
+    void refetchTransfers()
     refetchHistory()
     void refetchOperations()
-  }, [refetchHistory, refetchOperations])
+  }, [refetchHistory, refetchOperations, refetchTransfers])
 
   const rows = useMemo<MergedRow[]>(() => {
     // The server rows land well before the chain history, so a partial merge
@@ -256,7 +267,7 @@ export function useMergedActivity(historyLimit: number = HISTORY_PAGE_SIZE): Use
     // source down the list is unknown; an empty list would read as "no history".
     if (isLoading || isError) return []
 
-    const merged: MergedRow[] = chainRowsWithPending(chainRows, pendingTransfers)
+    const merged: MergedRow[] = chainRowsWithPending(chainRows, pendingTransfers, incoming)
 
     for (const a of [...serverRows, ...visibleOptimistic]) {
       // Activity.createdAt is ms; HistoryEntry.timestamp is seconds.
@@ -264,9 +275,9 @@ export function useMergedActivity(historyLimit: number = HISTORY_PAGE_SIZE): Use
     }
     merged.sort((a, b) => b.timestamp - a.timestamp)
     return merged
-  }, [isLoading, isError, chainRows, pendingTransfers, serverRows, visibleOptimistic])
+  }, [isLoading, isError, chainRows, pendingTransfers, incoming, serverRows, visibleOptimistic])
 
-  return { rows, isLoading, isError, refetch }
+  return { rows, isLoading, isError, depositsUnavailable, refetch }
 }
 
 // The local entry the result screens follow, with the server's outcome applied

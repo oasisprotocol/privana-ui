@@ -99,7 +99,7 @@ export const Activity = () => {
   const [filters, setFilters] = useActivityFilters()
   const [filterOpen, setFilterOpen] = useState(false)
 
-  const { rows, isLoading, isError, refetch } = useMergedActivity()
+  const { rows, isLoading, isError, depositsUnavailable, refetch } = useMergedActivity()
   const { getTokenById } = usePrivanaContext()
 
   const visible = useMemo(
@@ -112,7 +112,7 @@ export const Activity = () => {
 
   const activeTab = TAB_FOR_TYPE[filters.type]
   const filterCount = activeFilterCount(filters)
-  const isEmpty = !isLoading && !isError && rows.length === 0
+  const isEmpty = !depositsUnavailable && !isLoading && !isError && rows.length === 0
 
   return (
     <>
@@ -121,6 +121,14 @@ export const Activity = () => {
         <p className="mt-2 text-center text-sm text-muted-foreground">
           Your Vault ledger - deposits, swaps, transfers and withdrawals.
         </p>
+        {depositsUnavailable && !isError && (
+          <p role="status" className="mt-4 text-center text-sm text-muted-foreground">
+            Deposit statuses are unavailable.{' '}
+            <button className="underline" onClick={refetch}>
+              Retry
+            </button>
+          </p>
+        )}
         {isEmpty && <EmptyActivity {...EMPTY.all} />}
       </div>
 
@@ -181,7 +189,7 @@ export const Activity = () => {
             <ActivityGroups rows={visible} />
           ) : isLoading ? (
             <ActivitySkeleton rows={5} />
-          ) : (
+          ) : depositsUnavailable ? null : (
             <EmptyActivity
               {...(filterCount > 0
                 ? { title: 'No matching activity', hint: 'Try clearing a filter.' }

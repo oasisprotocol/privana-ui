@@ -27,7 +27,7 @@ export const ActivityDetails = () => {
   const { id = '' } = useParams()
   const goToParent = useGoToParent(activityPath())
   const ref = parseDetailsId(id)
-  const { rows, isLoading, isError, refetch } = useMergedActivity()
+  const { rows, isLoading, isError, depositsUnavailable, refetch } = useMergedActivity()
   const { progress } = useDeposit()
   const row = ref ? findDetailsRow(rows, ref, progress) : undefined
 
@@ -42,7 +42,8 @@ export const ActivityDetails = () => {
   let content: ReactNode
   if (row) content = <Details row={row} progress={progress} />
   else if (flow) content = <PendingDepositDetails progress={flow} />
-  else if (ref && isError) content = <ActivityUnavailable onRetry={refetch} />
+  else if (ref && (isError || (ref.source === 'incoming' && depositsUnavailable)))
+    content = <ActivityUnavailable onRetry={refetch} />
   else if (ref && isLoading) content = <Skeleton className="mt-6 h-90 w-full" />
   else {
     content = (

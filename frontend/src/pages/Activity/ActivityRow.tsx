@@ -1,3 +1,4 @@
+import { statusOf } from './filters'
 import type { MergedRow } from '@/hooks/use-merged-activity'
 import { activityDetailsPath } from '@/paths'
 import { SwapActivityCard } from './SwapActivityCard'
@@ -18,7 +19,7 @@ export const ActivityRow = ({ row, divider }: { row: MergedRow; divider?: boolea
   return (
     <ChainActivityCard
       row={row.row}
-      pending={row.source === 'pending' || row.pending}
+      pending={statusOf(row) === 'in-progress'}
       divider={divider}
       href={href}
     />
