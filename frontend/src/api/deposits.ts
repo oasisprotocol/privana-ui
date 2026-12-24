@@ -11,23 +11,24 @@ import { sameId } from '@/lib/utils'
 // Keep the app compatible with the published SDK until useDeposits ships.
 type Deposit = DepositCheckResponse & {
   deposit_id: Bytes32 | null
+  timestamp: number | null
   incoming_txes: {
     tx_hash: string
     from_address: string
     amount: string
     block: number
-    timestamp: number | null
     kyt: 'clean' | 'flagged' | 'review' | 'pending' | null
   }[]
 }
 
 export function incomingTxes(deposits: Deposit[]) {
-  return deposits.flatMap(({ token_id, deposit_id, status, incoming_txes }) => {
+  return deposits.flatMap(({ token_id, deposit_id, timestamp, status, incoming_txes }) => {
     if (!token_id || status === 'none') return []
     return incoming_txes.map(tx => ({
       ...tx,
       token_id,
       deposit_id,
+      timestamp,
       // A credited deposit can still contain individual txes that failed KYT.
       status: tx.kyt === 'flagged' || tx.kyt === 'review' ? ('rejected' as const) : status,
     }))

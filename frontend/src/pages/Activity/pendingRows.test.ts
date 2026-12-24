@@ -99,20 +99,22 @@ describe('chainRowsWithPending', () => {
 
 describe('incoming deposit history', () => {
   const tx = {
-    token_id: USDC,
-    deposit_id: '0xddd',
     tx_hash: '0xabc',
     from_address: RECIPIENT,
-    timestamp: null,
     block: 10,
     amount: '10',
     kyt: 'clean',
+  } as const
+  const deposit = {
+    token_id: USDC,
+    deposit_id: '0xddd',
+    timestamp: 1_710_000_000,
     status: 'credited',
   } as const
   const credit = entry(1, {
     kind: 'deposit',
     amount: '20',
-    entry: { kind: 'deposit', timestamp: 12, deposit_id: tx.deposit_id },
+    entry: { kind: 'deposit', timestamp: 12, deposit_id: deposit.deposit_id },
   })
   it('replaces one sweep and a local deposit with the actual transfers, preserving repeated logs', () => {
     const rows = chainRowsWithPending(
@@ -120,32 +122,35 @@ describe('incoming deposit history', () => {
       [pendingDeposit()],
       incomingTxes([
         {
-          token_id: USDC,
-          deposit_id: tx.deposit_id,
-          status: 'credited',
+          ...deposit,
           incoming_txes: [tx, tx, { ...tx, tx_hash: '0xccc', kyt: 'review' }],
         },
       ]),
     )
     expect(rows.map(statusOf)).toEqual(['completed', 'completed', 'failed'])
+    expect(rows.map(r => r.timestamp)).toEqual([deposit.timestamp, deposit.timestamp, deposit.timestamp])
     expect(new Set(rows.map(rowKey)).size).toBe(3)
   })
   it('distinguishes a processing error from a KYT rejection', () => {
     const rows = incomingTxes([
       {
-        token_id: USDC,
-        deposit_id: tx.deposit_id,
+        ...deposit,
+        timestamp: null,
         status: 'error',
         incoming_txes: [tx, { ...tx, kyt: 'flagged' }],
       },
     ])
     expect(rows.map(row => row.status)).toEqual(['error', 'rejected'])
+    expect(rows.map(row => row.timestamp)).toEqual([null, null])
   })
   it('keeps an unreconciled ledger credit and a separate pending security check', () => {
     const rows = chainRowsWithPending(
       [credit],
       [],
-      [tx, { ...tx, deposit_id: null, status: 'pending', kyt: null }],
+      incomingTxes([
+        { ...deposit, incoming_txes: [tx] },
+        { ...deposit, deposit_id: null, status: 'pending', incoming_txes: [{ ...tx, kyt: null }] },
+      ]),
     )
     expect(rows.map(r => r.source)).toEqual(['chain', 'incoming'])
     expect(rows.map(statusOf)).toEqual(['completed', 'in-progress'])
