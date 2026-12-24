@@ -36,35 +36,38 @@ export function chainRowsWithPending(
   }
 
   // Replace a sweep's aggregate credit with its individual transfers only when
-  // the amounts reconcile. Older ledger entries may have no local scan history.
+  // the amounts reconcile. Older ledger entries may have no local deposit history.
   const credits = new Map<string, bigint>()
   for (const tx of incoming) {
     if (tx.status !== 'credited' || !tx.deposit_id) continue
     const id = tx.deposit_id.toLowerCase()
     credits.set(id, (credits.get(id) ?? 0n) + BigInt(tx.amount))
   }
-  const retained = entries.filter(
-    e =>
-      e.kind !== 'deposit' ||
-      !e.entry.deposit_id ||
-      !e.amount ||
-      credits.get(e.entry.deposit_id.toLowerCase()) !== BigInt(e.amount),
-  )
-  const rows: HistoryRow[] = retained.map(row => {
+  const ledger = new Map<string, { timestamp: number; reconciled: boolean }>()
+  const rows: HistoryRow[] = []
+  for (const row of entries) {
+    if (row.kind === 'deposit' && row.entry.deposit_id) {
+      const id = row.entry.deposit_id.toLowerCase()
+      const reconciled = !!row.amount && credits.get(id) === BigInt(row.amount)
+      ledger.set(id, { timestamp: row.timestamp, reconciled })
+      if (reconciled) continue
+    }
     const pendingKey = pendingKeys.get(row.index)
-    return {
+    rows.push({
       source: 'chain',
       timestamp: row.timestamp,
       row,
       ...(pendingKey && { pending: true, pendingKey }),
-    }
-  })
+    })
+  }
 
-  const retainedIds = new Set(retained.map(e => e.entry.deposit_id?.toLowerCase()).filter(Boolean))
   const occurrences = new Map<string, number>()
   for (const tx of incoming) {
-    if (tx.status === 'credited' && tx.deposit_id && retainedIds.has(tx.deposit_id.toLowerCase())) continue
-    const timestamp = tx.timestamp ?? 0
+    const credit = tx.deposit_id ? ledger.get(tx.deposit_id.toLowerCase()) : undefined
+    // The ledger can refresh before the deposit status. Rejected transfers remain separate.
+    if (credit && tx.status === 'pending') continue
+    if (credit && !credit.reconciled && tx.status === 'credited') continue
+    const timestamp = tx.timestamp ?? credit?.timestamp ?? 0
     const base = [tx.token_id, tx.tx_hash].join('-')
     const index = occurrences.get(base) ?? 0
     occurrences.set(base, index + 1)
@@ -100,7 +103,7 @@ export function chainRowsWithPending(
       )
     )
       continue
-    if (t.depositId && entries.some(e => sameId(e.entry.deposit_id, t.depositId))) continue
+    if (t.depositId && ledger.has(t.depositId.toLowerCase())) continue
     const timestamp = Math.floor(t.sentAt / 1000)
     const amount = t.amount.toString()
     rows.push({
