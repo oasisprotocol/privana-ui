@@ -223,6 +223,9 @@ export async function installApi(page: Page, state: StubState) {
   await page.route(`${ACCOUNTING_API_URL}/v1/accounting/history**`, route =>
     json(route, { history: state.history, total: state.history.length } satisfies HistoryResponse),
   )
+  await page.route(`${ACCOUNTING_API_URL}/v1/accounting/deposits`, route =>
+    json(route, [] satisfies DepositCheckResponse[]),
+  )
   await page.route(`${ACCOUNTING_API_URL}/v1/accounting/deposits/check`, route =>
     json(route, [] satisfies DepositCheckResponse[]),
   )

@@ -15,12 +15,12 @@ const STATUS_BADGE: Record<ActivityStatus, { label: string; className: string }>
   failed: { label: 'Failed', className: 'bg-destructive text-destructive-foreground' },
 }
 
-export const StatusBadge = ({ status }: { status: ActivityStatus }) => {
+export const StatusBadge = ({ status, text }: { status: ActivityStatus; text?: string }) => {
   const { label, className } = STATUS_BADGE[status]
   return (
     <Badge className={className}>
       {status === 'completed' && <Check strokeWidth={3} />}
-      {label}
+      {text ?? label}
     </Badge>
   )
 }
@@ -46,12 +46,14 @@ export const DetailsHero = ({
   status,
   amount,
   statusLine,
+  statusLabel,
   error,
 }: {
   Icon: LucideIcon
   status: ActivityStatus
   amount: ReactNode
   statusLine?: string
+  statusLabel?: string
   error?: string
 }) => (
   <div className="mt-4 flex flex-col items-center text-center">
@@ -69,7 +71,7 @@ export const DetailsHero = ({
     )}
     {amount}
     <div className="mt-3">
-      <StatusBadge status={status} />
+      <StatusBadge status={status} text={statusLabel} />
     </div>
     {statusLine && <p className="mt-2 text-xs text-muted-foreground">{statusLine}</p>}
     {error && <p className="mt-2 text-xs break-words text-destructive">{error}</p>}

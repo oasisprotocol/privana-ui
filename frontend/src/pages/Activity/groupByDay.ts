@@ -5,6 +5,7 @@ const DAY_MS = 86_400_000
 const startOfDay = (ms: number) => new Date(ms).setHours(0, 0, 0, 0)
 
 export function dayLabel(timestampSeconds: number, now = Date.now()): string {
+  if (!timestampSeconds) return 'Date unavailable'
   const date = new Date(timestampSeconds * 1000)
   const days = Math.round((startOfDay(now) - startOfDay(date.getTime())) / DAY_MS)
   if (days <= 0) return 'Today'

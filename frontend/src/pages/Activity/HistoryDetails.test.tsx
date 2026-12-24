@@ -6,10 +6,16 @@ import type { DisplayEntry, DisplayKind } from './historyMapping'
 
 vi.mock('@oasisprotocol/privana-sdk', async importOriginal => ({
   ...(await importOriginal<typeof import('@oasisprotocol/privana-sdk')>()),
+  useSiweAuth: () => ({ session: { address: '0xabc' } }),
   usePrivanaContext: () => ({
     getTokenById: () => ({ id: '0x1', symbol: 'USDC', decimals: 6, chainId: 8453 }),
     getChainById: () => ({ name: 'Base' }),
   }),
+}))
+
+vi.mock('wagmi', async original => ({
+  ...(await original<typeof import('wagmi')>()),
+  useConnection: () => ({ address: '0xabc' }),
 }))
 
 const APP = '0x' + 'a'.repeat(40)
@@ -37,6 +43,31 @@ const entry = (
 const rowValue = (label: string) => screen.getByText(label).nextElementSibling
 
 describe('HistoryDetails', () => {
+  it.each([
+    ['pending', 'Security check'],
+    ['credited', 'Completed'],
+    ['rejected', 'Not accepted'],
+  ] as const)('only offers recovery for a rejected transfer (%s)', (status, label) => {
+    const row = entry('deposit', {})
+    row.timestamp = 0
+    row.transfer = {
+      status,
+      token_id: '0x1',
+      tx_hash: '0xabc',
+      amount: '2500000',
+      block: 1,
+      deposit_id: null,
+      from_address: WALLET,
+      kyt: null,
+      timestamp: null,
+    }
+    render(<HistoryDetails row={row} pending={status === 'pending'} />)
+    expect(screen.getByText(label)).toBeInTheDocument()
+    expect(screen.getByText('Unavailable')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Copy transaction hash' })).toBeInTheDocument()
+    expect(!!screen.queryByRole('button', { name: 'Withdraw' })).toBe(status === 'rejected')
+  })
+
   it('shows a deposit with its id', () => {
     render(<HistoryDetails row={entry('deposit', { deposit_id: `0x${'c'.repeat(64)}` })} />)
 

@@ -12,6 +12,7 @@ export const detailsIdOf = (row: MergedRow): string | null => {
     const operationId = operationIdOf(row.activity)
     return operationId ? `op-${operationId}` : null
   }
+  if (row.source === 'incoming') return row.key
   // A deposit on its way, by its source transaction, until it is credited.
   const txHash = pendingDepositTxHash(row.key)
   return txHash ? `dep-${txHash}` : null
@@ -31,10 +32,12 @@ export const pendingTransferDetailsId = (
 
 export type DetailsRef =
   | { source: 'operation'; operationId: string }
+  | { source: 'incoming'; key: string }
   | { source: 'history'; index: number }
   | { source: 'deposit'; txHash: string }
 
 export const parseDetailsId = (id: string): DetailsRef | null => {
+  if (id.startsWith('incoming-')) return { source: 'incoming', key: id }
   if (id.startsWith('op-') && id.length > 3) return { source: 'operation', operationId: id.slice(3) }
   if (id.startsWith('dep-') && id.length > 4) return { source: 'deposit', txHash: id.slice(4) }
   const history = /^h-(\d+)$/.exec(id)
@@ -46,13 +49,18 @@ export const findDetailsRow = (
   ref: DetailsRef,
   progress?: DepositProgress | null,
 ): MergedRow | undefined => {
+  if (ref.source === 'incoming') return rows.find(r => r.source === 'incoming' && r.key === ref.key)
   if (ref.source === 'operation') {
     return rows.find(row => row.source === 'local' && operationIdOf(row.activity) === ref.operationId)
   }
   if (ref.source === 'history') {
     return rows.find(row => row.source === 'chain' && row.row.index === ref.index)
   }
-  const pending = rows.find(row => row.source === 'pending' && row.key === pendingDepositKey(ref.txHash))
+  const pending = rows.find(
+    row =>
+      (row.source === 'pending' && row.key === pendingDepositKey(ref.txHash)) ||
+      (row.source === 'incoming' && sameId(row.row.transfer?.tx_hash, ref.txHash)),
+  )
   if (pending) return pending
   const depositId = sameId(progress?.txHash, ref.txHash) ? progress?.depositId : undefined
   return rows.find(row => row.source === 'chain' && sameId(row.row.entry.deposit_id, depositId))
@@ -64,6 +72,7 @@ export const detailsTitle = (row: MergedRow): string => {
     if (a.type === 'swap') return swapCopy(a.status, a.toToken.symbol).title
     return moveCopy(a.direction === 'deposit' ? 'earnDeposit' : 'earnWithdraw', a.status).title
   }
+  if (row.source === 'incoming') return 'Deposit'
   return historyRowCopy(row.row, statusOf(row)).title
 }
 

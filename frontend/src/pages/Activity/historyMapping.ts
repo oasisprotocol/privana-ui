@@ -1,3 +1,4 @@
+import type { IncomingTx } from '@/api/deposits'
 import type { HistoryEntry } from '@oasisprotocol/privana-sdk'
 import type { EarnPool } from '@/api/earn'
 import { isSwapLpAddress } from '@/config/swap'
@@ -47,7 +48,7 @@ export type ClassifiedHistoryEntry = {
 }
 
 /** What a row shows of an entry. A deposit still on its way has no history position yet. */
-export type DisplayEntry = Omit<ClassifiedHistoryEntry, 'source' | 'index'>
+export type DisplayEntry = Omit<ClassifiedHistoryEntry, 'source' | 'index'> & { transfer?: IncomingTx }
 
 // The slice of history a ClassifiedHistoryEntry[] was built from.
 export type HistoryWindow = {

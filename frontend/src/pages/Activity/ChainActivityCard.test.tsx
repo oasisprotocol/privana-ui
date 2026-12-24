@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import type { ClassifiedHistoryEntry } from './historyMapping'
+import type { ClassifiedHistoryEntry, DisplayEntry } from './historyMapping'
 import { ChainActivityCard } from './ChainActivityCard'
 
 const TOKEN_ID = '0x6a53c372368bfca6b9cb392eec897c3b685f4380af001f48fded5c2b59f5c873'
@@ -94,4 +94,76 @@ describe('ChainActivityCard swap row', () => {
     expect(screen.getByText('Base')).toBeInTheDocument()
     expect(screen.getByText('HyperEVM')).toBeInTheDocument()
   })
+})
+
+describe('deposit timing', () => {
+  const deposit = (timestamp: number): ClassifiedHistoryEntry => ({
+    ...withdrawRow(),
+    kind: 'deposit',
+    entry: { kind: 'deposit', timestamp },
+    timestamp,
+  })
+  const question = 'Why is it taking so long?'
+
+  it('distinguishes equal amounts by local time and only offers help after an hour pending', () => {
+    vi.useFakeTimers()
+    try {
+      const now = new Date(2026, 11, 22, 15, 0, 0)
+      vi.setSystemTime(now)
+      const sent = now.getTime() / 1000 - 3599
+      render(
+        <>
+          <ChainActivityCard row={deposit(sent)} pending />
+          <ChainActivityCard row={deposit(sent - 600)} />
+          <ChainActivityCard row={deposit(0)} pending />
+        </>,
+      )
+      expect(screen.queryByText(/^From /)).toBeNull()
+      expect(screen.getByText(/2:00\sPM/)).toHaveAttribute('datetime', new Date(sent * 1000).toISOString())
+      expect(screen.getByText(/1:50\sPM/)).toBeInTheDocument()
+      expect(screen.queryByText(question)).toBeNull()
+      act(() => vi.advanceTimersByTime(1000))
+      expect(screen.getByRole('button', { name: question })).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('explains an overdue deposit and removes the link once settled', async () => {
+    const row = deposit(1_700_000_000)
+    const { rerender } = render(<ChainActivityCard row={row} pending />)
+    fireEvent.click(screen.getByRole('button', { name: question }))
+    expect(await screen.findByText(/don’t need to send the funds again/)).toBeInTheDocument()
+    rerender(<ChainActivityCard row={row} />)
+    expect(screen.queryByText(question)).toBeNull()
+  })
+})
+
+describe('incoming deposit sender', () => {
+  it.each(['pending', 'credited', 'rejected'] as const)(
+    'shows the sender and source network for a %s deposit',
+    status => {
+      const row: DisplayEntry = {
+        ...withdrawRow(),
+        kind: 'deposit',
+        entry: { kind: 'deposit', timestamp: 1788961656 },
+        amount: '10000000',
+        counterparty: null,
+        transfer: {
+          token_id: TOKEN_ID,
+          from_address: DESTINATION,
+          tx_hash: '0xabc',
+          block: 42,
+          amount: '10000000',
+          kyt: null,
+          status,
+          deposit_id: null,
+          timestamp: 1788961656,
+        },
+      }
+      render(<ChainActivityCard row={row} />)
+      expect(screen.getByText('From 0xBb1e…56A1 · Base')).toBeInTheDocument()
+      expect(screen.getByText('Deposit · 10.00 USDC')).toBeInTheDocument()
+    },
+  )
 })
